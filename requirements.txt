@@ -30,7 +30,7 @@ wandb==0.29.0
 flash-linear-attention @ git+https://github.com/fla-org/flash-linear-attention.git@9c8e42e762fce087c27b673af4922795d9edb85e
 # Evaluation (parry/eval)
 tiktoken==0.14.0
-nltk==3.10.3
+nltk==3.10.4
 langdetect==1.0.9
 emoji==2.15.0
 syllapy==0.8.0

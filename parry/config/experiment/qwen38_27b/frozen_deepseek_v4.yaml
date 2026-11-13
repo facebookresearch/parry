@@ -1,0 +1,9 @@
+# @package _global_
+# Frozen Attacker with DeepSeek-V4-Flash on Qwen3.8-27B.
+defaults:
+  - /model: qwen38_27b
+  - /variant: frozen_deepseek_v4
+  - _self_
+
+trainer:
+  experiment_name: qwen38_27b-frozen_deepseek_v4

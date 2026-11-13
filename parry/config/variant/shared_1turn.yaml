@@ -1,0 +1,7 @@
+# @package _global_
+# Ablation: PARRY-Shared with one-turn games (one attacker message, one defender reply).
+defaults:
+  - shared
+  - _self_
+selfplay:
+  max_turns: 2

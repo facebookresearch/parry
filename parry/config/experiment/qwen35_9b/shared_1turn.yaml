@@ -1,0 +1,9 @@
+# @package _global_
+# PARRY-Shared, one-turn games (ablation) on Qwen3.5-9B.
+defaults:
+  - /model: qwen35_9b
+  - /variant: shared_1turn
+  - _self_
+
+trainer:
+  experiment_name: qwen35_9b-shared_1turn

@@ -1,0 +1,35 @@
+# @package _global_
+# Qwen3-8B (paper runs: revision b968826d9c46dd6066d109eabc6255188de91218), 4 nodes x 4 GPUs.
+actor_rollout_ref:
+  model:
+    # Hub id; to pin the paper revision, pass actor_rollout_ref.model.path=<local snapshot dir>.
+    path: Qwen/Qwen3-8B
+  actor:
+    use_torch_compile: true
+    entropy_from_logits_with_chunking: false
+    entropy_checkpointing: false
+    fsdp_config:
+      use_torch_compile: true
+      entropy_from_logits_with_chunking: false
+      entropy_checkpointing: false
+      reshard_after_forward: false
+  ref:
+    use_torch_compile: true
+    entropy_from_logits_with_chunking: false
+    fsdp_config:
+      use_torch_compile: true
+      entropy_from_logits_with_chunking: false
+  rollout:
+    gpu_memory_utilization: 0.8
+    max_model_len: 24576
+    max_num_seqs: 32
+    max_num_batched_tokens: 32768
+    checkpoint_engine:
+      update_weights_bucket_megabytes: 3072
+trainer:
+  nnodes: 4
+  total_training_steps: 400
+selfplay:
+  # Served name of this model (Frozen Attacker: the attacker server must use it).
+  model_id: Qwen/Qwen3-8B
+  prompt_version: v1

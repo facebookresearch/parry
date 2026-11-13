@@ -1,0 +1,25 @@
+# Planning and legal material (not part of the release)
+_legal/
+_plan/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Runs and data
+/outputs/
+/checkpoints/
+/wandb/
+/data/
+*.parquet
+*.jsonl
+
+# OS
+.DS_Store

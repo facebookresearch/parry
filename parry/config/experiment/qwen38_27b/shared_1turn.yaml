@@ -1,0 +1,14 @@
+# @package _global_
+# PARRY-Shared, one-turn games (ablation) on Qwen3.8-27B.
+defaults:
+  - /model: qwen38_27b
+  - /variant: shared_1turn
+  - _self_
+
+trainer:
+  experiment_name: qwen38_27b-shared_1turn
+selfplay:
+  lora_role_separation:
+    # The Qwen3.8-27B runs kept only the KL term toward the current defender.
+    attacker_kl_mode: base_drift
+    attacker_ref_kl_coef: 0.0

@@ -2,7 +2,7 @@
 # Install in the order given in README.md (step 1): torch, this file, transformers, flash-attn.
 # transformers is installed separately because the paper's runs used transformers 5.3.0, which
 # vLLM 0.20.2's package metadata excludes.
-torch==2.11.0
+torch==2.13.0
 vllm==0.20.2
 tokenizers==0.22.2
 numpy==2.2.6

@@ -1,0 +1,14 @@
+# @package _global_
+# Qwen3.5-9B on Hopper (selected by hardware=hopper; see hardware/hopper.yaml): 2 nodes x 8 GPUs.
+trainer:
+  nnodes: 2
+actor_rollout_ref:
+  actor:
+    # GB300: 2. Tested with 1 (peak 40 GB per H200 in training); 2 was not tested on Hopper.
+    ppo_micro_batch_size_per_gpu: 1
+  ref:
+    log_prob_micro_batch_size_per_gpu: 1
+  rollout:
+    log_prob_micro_batch_size_per_gpu: 1
+    # GB300: 0.7 of 288 GB. The vLLM cache shares each GPU with the training state.
+    gpu_memory_utilization: 0.6

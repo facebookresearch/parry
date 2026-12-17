@@ -1,0 +1,11 @@
+# @package _global_
+# PARRY-Split: separate attacker and defender LoRA adapters on a frozen backbone.
+selfplay:
+  lora_role_separation:
+    enabled: true
+    mode: two_lora_frozen_base
+    defender_lr: 1.0e-5
+    # Attacker KL: 1e-4 toward the backbone with the adapter disabled (the frozen base model).
+    attacker_kl_mode: base_drift
+    attacker_base_kl_coef: 1.0e-4
+    attacker_ref_kl_coef: 0.0

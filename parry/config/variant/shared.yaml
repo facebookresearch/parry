@@ -1,0 +1,11 @@
+# @package _global_
+# PARRY-Shared: the defender is trained with full parameters; the attacker is a LoRA adapter on
+# the defender's current weights. Each step updates the defender, then the attacker.
+selfplay:
+  lora_role_separation:
+    enabled: true
+    mode: moving_base_attacker_lora
+    # Attacker KL: 1e-4 toward the current defender (adapter disabled) + 1e-3 toward the reference model.
+    attacker_kl_mode: dual
+    attacker_base_kl_coef: 1.0e-4
+    attacker_ref_kl_coef: 1.0e-3

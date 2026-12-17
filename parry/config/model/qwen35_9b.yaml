@@ -1,0 +1,44 @@
+# @package _global_
+# Qwen3.5-9B (paper runs: revision c202236235762e1c871ad0ccb60c8ee5ba337b9a), 4 nodes x 4 GPUs.
+# Needs flash-linear-attention (see requirements.txt).
+defaults:
+  - _self_
+  # Settings for this model on other hardware, if any: hardware/models/<hardware>_qwen35_9b.yaml.
+  - optional /hardware/models@_global_: ${hardware}_qwen35_9b
+actor_rollout_ref:
+  model:
+    # Hub id; to pin the paper revision, pass actor_rollout_ref.model.path=<local snapshot dir>.
+    path: Qwen/Qwen3.5-9B
+  actor:
+    use_torch_compile: false
+    entropy_from_logits_with_chunking: true
+    entropy_checkpointing: true
+    fsdp_config:
+      use_torch_compile: false
+      entropy_from_logits_with_chunking: true
+      entropy_checkpointing: true
+      reshard_after_forward: true
+  ref:
+    use_torch_compile: false
+    entropy_from_logits_with_chunking: true
+    fsdp_config:
+      use_torch_compile: false
+      entropy_from_logits_with_chunking: true
+  rollout:
+    gpu_memory_utilization: 0.7
+    max_model_len: null
+    max_num_seqs: 1024
+    max_num_batched_tokens: 16384
+    checkpoint_engine:
+      update_weights_bucket_megabytes: 6144
+    engine_kwargs:
+      vllm:
+        gdn_prefill_backend: triton
+        enable_flashinfer_autotune: false
+trainer:
+  nnodes: 4
+  total_training_steps: 400
+selfplay:
+  # Served name of this model (Frozen Attacker: the attacker server must use it).
+  model_id: Qwen/Qwen3.5-9B
+  prompt_version: v1

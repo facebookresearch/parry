@@ -1,0 +1,9 @@
+# @package _global_
+# PARRY-Frozen-Attacker (frozen copy of the starting model) on Qwen3-8B.
+defaults:
+  - /model: qwen3_8b
+  - /variant: frozen_self
+  - _self_
+
+trainer:
+  experiment_name: qwen3_8b-frozen_self

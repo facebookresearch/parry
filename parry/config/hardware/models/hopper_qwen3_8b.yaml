@@ -1,0 +1,8 @@
+# @package _global_
+# Qwen3-8B on Hopper (selected by hardware=hopper; see hardware/hopper.yaml): 2 nodes x 8 GPUs.
+trainer:
+  nnodes: 2
+actor_rollout_ref:
+  rollout:
+    # GB300: 0.8 of 288 GB. The vLLM cache shares each GPU with the training state.
+    gpu_memory_utilization: 0.7

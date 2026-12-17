@@ -1,0 +1,13 @@
+# @package _global_
+# NVIDIA Hopper (H200 141 GB; H100 80 GB untested for training), 8 GPUs per node: hardware=hopper
+#
+# Same number of GPUs as the paper's GB300 runs (16 for Qwen3-8B and Qwen3.5-9B: 2 nodes; 32 for
+# Qwen3.8-27B: 4 nodes) and the same batch, rollouts, game, and hyperparameters. Only memory and
+# parallelism settings change; the per-model ones are in hardware/models/hopper_<model>.yaml.
+trainer:
+  n_gpus_per_node: 8
+actor_rollout_ref:
+  actor:
+    fsdp_config:
+      # Shard the training state over the GPUs of one node (GB300: 4).
+      fsdp_size: 8

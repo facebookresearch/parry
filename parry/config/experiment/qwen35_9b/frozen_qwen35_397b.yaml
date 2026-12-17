@@ -1,0 +1,9 @@
+# @package _global_
+# Frozen Attacker with Qwen3.5-397B-A17B on Qwen3.5-9B.
+defaults:
+  - /model: qwen35_9b
+  - /variant: frozen_qwen35_397b
+  - _self_
+
+trainer:
+  experiment_name: qwen35_9b-frozen_qwen35_397b

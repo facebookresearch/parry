@@ -1,0 +1,3 @@
+# @package _global_
+# NVIDIA GB300 (288 GB), 4 GPUs per node: the paper's setup and the default. Its settings are the
+# defaults in parry.yaml and model/*.yaml, so this file changes nothing.

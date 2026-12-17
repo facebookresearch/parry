@@ -1,0 +1,13 @@
+# @package _global_
+# PARRY-Split on Qwen3.8-27B.
+defaults:
+  - /model: qwen38_27b
+  - /variant: split
+  - _self_
+
+trainer:
+  experiment_name: qwen38_27b-split
+actor_rollout_ref:
+  actor:
+    fsdp_config:
+      reshard_after_forward: false

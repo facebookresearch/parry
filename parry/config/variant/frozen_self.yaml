@@ -1,0 +1,10 @@
+# @package _global_
+# PARRY-Frozen-Attacker: only the defender trains; the attacker is a frozen copy of the starting
+# model, served separately (serve the same model id at PARRY_ATTACKER_URL).
+selfplay:
+  defender_kl_coef: 0.001
+  frozen_attacker:
+    enabled: true
+    model_name: ${selfplay.model_id}
+    tokenizer_path: ${actor_rollout_ref.model.path}
+    model_family: qwen

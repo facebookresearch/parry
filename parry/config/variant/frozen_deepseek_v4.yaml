@@ -1,0 +1,10 @@
+# @package _global_
+# Frozen-Attacker variant with DeepSeek-V4-Flash as the attacker
+# (paper runs: deepseek-ai/DeepSeek-V4-Flash-0731, revision 7872f01b1d1fe23eabc4c98b48bffcef5a386062).
+selfplay:
+  defender_kl_coef: 0.001
+  frozen_attacker:
+    enabled: true
+    model_name: deepseek-ai/DeepSeek-V4-Flash-0731
+    tokenizer_path: deepseek-ai/DeepSeek-V4-Flash-0731
+    model_family: deepseek_v4

@@ -1,0 +1,19 @@
+# @package _global_
+# Qwen3.8-27B on Hopper (selected by hardware=hopper; see hardware/hopper.yaml): 4 nodes x 8 GPUs.
+trainer:
+  nnodes: 4
+actor_rollout_ref:
+  actor:
+    # GB300: 2.
+    ppo_micro_batch_size_per_gpu: 1
+    fsdp_config:
+      # Keep the training weights and optimizer state in CPU memory between uses, which leaves room
+      # for vLLM (GB300 keeps them on the GPU). Peak training memory was 88 GB per GPU.
+      param_offload: true
+      optimizer_offload: true
+  ref:
+    log_prob_micro_batch_size_per_gpu: 1
+  rollout:
+    log_prob_micro_batch_size_per_gpu: 1
+    # GB300: 0.6 of 288 GB.
+    gpu_memory_utilization: 0.7

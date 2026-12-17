@@ -1,0 +1,14 @@
+# @package _global_
+# PARRY-Frozen-Attacker (frozen copy of the starting model) on Qwen3.8-27B.
+defaults:
+  - /model: qwen38_27b
+  - /variant: frozen_self
+  - _self_
+
+trainer:
+  experiment_name: qwen38_27b-frozen_self
+selfplay:
+  frozen_attacker:
+    # The frozen Qwen3.8-27B attacker also plays at low reasoning effort.
+    chat_template_kwargs:
+      reasoning_effort: low

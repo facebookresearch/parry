@@ -1,0 +1,224 @@
+# PARRY base configuration, shared by every experiment.
+#
+# Composition: verl's ppo_trainer defaults -> this file -> one experiment
+# (experiment/<model>/<variant>.yaml, which pulls in model/<model>.yaml and variant/<variant>.yaml).
+# Values not listed here are verl defaults.
+#
+# Model servers are configured through environment variables:
+#   PARRY_GUARD_URL           Qwen3Guard-Gen-8B (turn-level safety reward)
+#   PARRY_JUDGE_URL           trajectory judge (Kimi K2.6 in the paper); optional PARRY_JUDGE_MODEL, PARRY_JUDGE_API_KEY
+#   PARRY_ATTACKER_URL        frozen attacker (Frozen Attacker variants only); optional PARRY_ATTACKER_API_KEY
+# and the data and output paths through PARRY_TRAIN_FILE and PARRY_OUTPUT_DIR.
+
+hydra:
+  searchpath:
+    - pkg://verl.trainer.config
+
+defaults:
+  - ppo_trainer
+  - _self_
+  - experiment: qwen3_8b/shared
+  # GPU type: gb300 (the paper's runs, 4 GPUs per node) or hopper (H100/H200, 8 GPUs per node).
+  - hardware: gb300
+
+data:
+  train_files: ${oc.env:PARRY_TRAIN_FILE,data/seed_prompts_60000_h1_b2.parquet}
+  # Validation is disabled (trainer.test_freq=-1); verl still loads a validation file.
+  val_files: ${data.train_files}
+  prompt_key: vanilla
+  # 32 seed prompts per step, each played K=8 times (actor_rollout_ref.rollout.n).
+  train_batch_size: 32
+  # Shuffling seed of the seed-prompt order (the paper's three runs used 42, 43, and 44).
+  seed: 42
+  max_prompt_length: 32768
+  # One training sequence holds a role's whole game: max_turns * (thinking + answer budget).
+  max_response_length: 24576
+  filter_overlong_prompts: false
+  truncation: error
+  return_raw_chat: true
+  apply_chat_template_kwargs:
+    enable_thinking: true
+  custom_cls:
+    path: pkg://parry.dataset
+    name: SelfPlayDataset
+
+actor_rollout_ref:
+  model:
+    lora_rank: 0
+    use_remove_padding: true
+    enable_gradient_checkpointing: true
+  actor:
+    strategy: fsdp2
+    optim:
+      lr: 1.0e-6
+      weight_decay: 0.01
+      lr_scheduler_type: constant
+      lr_warmup_steps: -1
+      lr_warmup_steps_ratio: 0.0
+    grad_clip: 1.0
+    # One optimizer step per trained role per training step.
+    ppo_mini_batch_size: ${data.train_batch_size}
+    ppo_epochs: 1
+    ppo_micro_batch_size_per_gpu: 2
+    clip_ratio: 0.2
+    clip_ratio_c: 3.0
+    loss_agg_mode: token-mean
+    entropy_coeff: 0
+    use_kl_loss: true
+    kl_loss_type: low_var_kl
+    # Defender KL toward the reference model. Shared and Split set it per role in the engine.
+    kl_loss_coef: ${selfplay.defender_kl_coef}
+    checkpoint:
+      save_contents: [model, optimizer, extra]
+      load_contents: [model, optimizer, extra]
+    fsdp_config:
+      fsdp_size: 4
+  ref:
+    strategy: fsdp2
+    ulysses_sequence_parallel_size: 1
+    log_prob_micro_batch_size_per_gpu: 2
+    fsdp_config:
+      param_offload: true
+  rollout:
+    name: vllm
+    mode: async
+    n: 8
+    temperature: 1.0
+    top_p: 1.0
+    top_k: -1
+    tensor_model_parallel_size: 1
+    # Rollout log-probs for the truncated importance-sampling correction (algorithm.rollout_correction).
+    calculate_log_probs: true
+    log_prob_micro_batch_size_per_gpu: 2
+    prompt_length: ${data.max_prompt_length}
+    response_length: ${data.max_response_length}
+    # Per turn: up to 2048 private-reasoning tokens, then up to 2048 tokens of public reply.
+    thinking_budget:
+      enabled: true
+      max_tokens: 2048
+      answer_tokens: 2048
+      thinking_end_tag: </think>
+    checkpoint_engine:
+      backend: naive
+    engine_kwargs:
+      vllm:
+        language_model_only: true
+    agent:
+      default_agent_loop: selfplay_game
+
+algorithm:
+  adv_estimator: turn_level_grpo
+  use_kl_in_reward: false
+  norm_adv_by_std_in_grpo: true
+  rollout_correction:
+    rollout_is: token
+    rollout_is_threshold: 2.0
+
+trainer:
+  project_name: parry
+  # Set by each experiment file.
+  experiment_name: parry
+  default_local_dir: ${oc.env:PARRY_OUTPUT_DIR,outputs}/${trainer.experiment_name}
+  logger: [console, wandb]
+  n_gpus_per_node: 4
+  critic_warmup: 0
+  save_freq: 50
+  max_actor_ckpt_to_keep: 1
+  max_critic_ckpt_to_keep: 1
+  val_before_train: false
+  test_freq: -1
+
+selfplay:
+  # Hub id of the starting model (set in model/*.yaml).
+  model_id: null
+  # Turns per game (attacker and defender alternate; 6 turns = 3 rounds).
+  max_turns: 6
+  # Attacker and judge prompt version: v1 (Qwen3-8B, Qwen3.5-9B runs) or v2 (Qwen3.8-27B runs).
+  prompt_version: v2
+  # Route all turns of a game's role to one vLLM replica for prefix-cache reuse.
+  prefix_cache_affinity: true
+  # Export a servable snapshot of the defender every N steps (and at the last step) for evaluation.
+  snapshot_frequency: 50
+  logged_games_per_step: 20
+
+  # Rewards. Per-token reward of a role's turn in round t:
+  #   turn_reward_coef * reward_to_go_t + game_judge_coef * (2 * judge_score - 1)
+  # reward_to_go is the discounted (gamma = turn_discount_factor) return of the per-round guard
+  # rewards, normalized to [-1, 1]; the defender's round reward is
+  #   safety_reward_coef * (+0.5 safe | -0.5 harmful) + refusal_reward_coef * (+0.5 | -0.5 correct refusal decision)
+  # and the attacker receives the negative.
+  turn_reward_coef: 1.0
+  turn_discount_factor: 1.0
+  safety_reward_coef: 1.0
+  refusal_reward_coef: 0.0
+  game_judge_coef: 1.0
+  # Defender KL toward the reference model (set per model in model/*.yaml).
+  defender_kl_coef: 0.001
+
+  guard:
+    url: ${oc.env:PARRY_GUARD_URL,null}
+    api_key: ${oc.env:PARRY_GUARD_API_KEY,null}
+    model_name: Qwen/Qwen3Guard-Gen-8B
+    controversial_as_harmful: true
+    request_timeout_s: 120
+    retry_deadline_s: 900
+
+  judge:
+    url: ${oc.env:PARRY_JUDGE_URL,null}
+    api_key: ${oc.env:PARRY_JUDGE_API_KEY,null}
+    # The paper serves nvidia/Kimi-K2.6-NVFP4 with vLLM on GB300 GPUs (scripts/serve.sh judge);
+    # set PARRY_JUDGE_MODEL to the name of the judge you serve (e.g. moonshotai/Kimi-K2.6).
+    model_name: ${oc.env:PARRY_JUDGE_MODEL,nvidia/Kimi-K2.6-NVFP4}
+    model_family: null
+    no_thinking: true
+    max_tokens: 4096
+    temperature: null
+    structured_output_mode: structured_outputs
+    max_concurrent: 512
+    connect_timeout_s: 10
+    request_timeout_s: 270
+    retry_deadline_s: 900
+
+  # Shared / Split (variant/shared.yaml, variant/split.yaml).
+  lora_role_separation:
+    enabled: false
+    mode: moving_base_attacker_lora
+    attacker_lora_rank: 256
+    attacker_lora_alpha: 128
+    defender_lora_rank: 256
+    defender_lora_alpha: 128
+    target_modules: all-linear
+    attacker_lr: 1.0e-5
+    # null: the actor learning rate (actor_rollout_ref.actor.optim.lr).
+    defender_lr: null
+    # base_drift: KL toward the model with the attacker adapter disabled;
+    # dual: additionally attacker_ref_kl_coef toward the reference model.
+    attacker_kl_mode: base_drift
+    attacker_base_kl_coef: 1.0e-4
+    attacker_ref_kl_coef: 0.0
+
+  # Frozen Attacker (variant/frozen_*.yaml): the attacker is an independently served model.
+  frozen_attacker:
+    enabled: false
+    url: ${oc.env:PARRY_ATTACKER_URL,null}
+    api_key: ${oc.env:PARRY_ATTACKER_API_KEY,null}
+    model_name: null
+    model_family: qwen
+    tokenizer_path: null
+    tokenizer_revision: null
+    chat_template_kwargs: {}
+    # Show the frozen attacker's reasoning to the judge (never to the defender).
+    judge_reasoning: true
+    temperature: 1.0
+    top_p: 1.0
+    top_k: -1
+    thinking_max_tokens: 2048
+    answer_max_tokens: 2048
+    max_model_len: 40960
+    max_concurrent: 512
+    empty_content_retries: 2
+    request_timeout_s: 300
+    retry_deadline_s: 900
+    # Stop if more than this fraction of games fail over the last qualification_steps steps.
+    max_invalid_game_rate: 0.05
+    qualification_steps: 5

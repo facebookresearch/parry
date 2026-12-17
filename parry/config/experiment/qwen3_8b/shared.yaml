@@ -1,0 +1,12 @@
+# @package _global_
+# PARRY-Shared on Qwen3-8B.
+defaults:
+  - /model: qwen3_8b
+  - /variant: shared
+  - _self_
+
+trainer:
+  experiment_name: qwen3_8b-shared
+selfplay:
+  # The Qwen3-8B Shared and Split runs used no defender KL.
+  defender_kl_coef: 0.0
